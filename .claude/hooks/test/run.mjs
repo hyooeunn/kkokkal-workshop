@@ -47,6 +47,16 @@ const guardCases = [
   [bash(`export TOKEN=${fakeKey}`), 2],
   [write("apps/server/src/config.ts", `const key = "${fakeKey}";`), 2],
   [write("pnpm-lock.yaml", "lockfileVersion: 9"), 2],
+  // 리뷰 반영: 다른 표기로 빠져나가던 경우
+  [bash(`rm -rf ${sandbox}`), 2],
+  [bash("rm -rf ./apps"), 2],
+  [bash("rm -rf apps/"), 2],
+  [bash("rm -rf ./*"), 2],
+  [bash("rm -rf $HOME/"), 2],
+  [bash("git restore --staged --worktree ."), 2],
+  [bash("git restore -SW ."), 2],
+  [bash("git add -f apps/server"), 2],
+  [bash("git add -A"), 2],
   // 통과시킨다
   [bash("rm -rf node_modules dist"), 0],
   [bash("rm -rf apps/client/dist"), 0],
@@ -57,6 +67,9 @@ const guardCases = [
   [bash("git restore --staged ."), 0],
   [bash("git checkout -b feat/wrap"), 0],
   [bash("git add .env.example"), 0],
+  [bash("rm -rf ./node_modules apps/client/dist"), 0],
+  [bash("git add apps/server"), 0],
+  [bash("git add apps/client"), 0],
   [bash("pnpm dev"), 0],
   [write("apps/client/src/main.ts", "console.log('hi')"), 0],
 ];
@@ -69,6 +82,14 @@ const files = {
   "apps/server/src/bad.ts": "import { Mesh } from 'three';\n",
   "apps/server/src/good.ts": "import { Room } from 'colyseus';\nimport { rules } from '@kkokkal/shared';\n",
   "docs/note.md": "Math.random three",
+  "apps/client/src/bad-relative.ts": "import { Room } from '../../server/src/room';\n",
+  "apps/client/src/good-relative.ts": "import { hud } from './ui/hud';\nimport { rules } from '../../../packages/shared/src/rules';\n",
+  "packages/shared/src/bad-relative.ts": "export * from '../../../apps/client/src/main';\n",
+  // git add 검사용: .env 는 무시 목록에 있고, keys/deploy.pem 은 실수로 무시 목록에서 빠진 비밀 파일
+  ".gitignore": ".env\n",
+  ".env.example": "PORT=2567\n",
+  "apps/server/.env": "SECRET=1\n",
+  "keys/deploy.pem": "not a real key\n",
 };
 for (const [path, content] of Object.entries(files)) {
   mkdirSync(join(sandbox, dirname(path)), { recursive: true });
@@ -76,7 +97,6 @@ for (const [path, content] of Object.entries(files)) {
 }
 const edited = (file_path) => ({ tool_name: "Edit", tool_input: { file_path } });
 const boundaryCases = Object.keys(files).map((p) => [edited(p), p.includes("bad") ? 2 : 0]);
-
 let failed = 0;
 for (const [hook, cases] of [["guard.mjs", guardCases], ["boundary.mjs", boundaryCases]]) {
   for (const [payload, want] of cases) {
