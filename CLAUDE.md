@@ -39,9 +39,7 @@ Node 22.12 이상, pnpm은 `package.json`의 `packageManager` 버전(corepack으
 
 `apps/server`는 서버 스택이 정해지면 만든다.
 
-CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트를 돌리고, `package.json`이 있으면 `typecheck` → `lint` → `test` → `build` 스크립트를 있는 것만 순서대로 돌린다. 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
-
-CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트를 돌리고, `package.json`이 있으면 `typecheck` → `lint` → `test` → `build` 스크립트를 있는 것만 순서대로 돌린다. 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
+CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트와 `typecheck` → `lint` → `test` → `build`를 모두 돌린다. 네 스크립트는 지우지 않는다(없으면 CI가 실패한다). 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
 
 ## 이슈 규칙
 
