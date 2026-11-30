@@ -38,6 +38,7 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 - 형식: `type: 설명`. 한국어, 명사형으로 끝낸다 (`~추가`, `~수정`).
 - 타입: `feat` 기능, `fix` 버그, `art` 모델·텍스처·UI·사운드 같은 에셋과 그림체, `refactor`, `test`, `docs`, `chore`
 - 한 커밋에는 한 가지 일만 담는다.
+- 작성자는 hyooeunn 한 명만. `Co-Authored-By` 같은 AI 공동 저자 줄이나 세션 링크를 커밋 메시지와 PR 본문에 넣지 않는다.
 
 ## 브랜치 규칙
 
