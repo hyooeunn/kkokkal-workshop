@@ -2,9 +2,9 @@
 // 훅을 고쳤으면 케이스를 추가하고 이걸 돌린다. 막아야 할 것(2)과 통과해야 할 것(0)을 둘 다 적는다.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const hooks = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -57,6 +57,17 @@ const guardCases = [
   [bash("git restore -SW ."), 2],
   [bash("git add -f apps/server"), 2],
   [bash("git add -A"), 2],
+  // 2차 리뷰 반영
+  [bash(`cd .. && rm -rf ${basename(sandbox)}`), 2],
+  [bash('rm -rf "$PWD"'), 2],
+  [bash("rm -rf ${PWD}/"), 2],
+  [bash("cd - && rm -rf build"), 2],
+  [bash("git checkout -- ./"), 2],
+  [bash("git restore -- ./"), 2],
+  [bash("cd apps && git checkout -- .."), 2],
+  [bash("git -C apps restore .."), 2],
+  [bash("git add -f --no-dry-run apps/server"), 2],
+  [bash("git -c core.quotepath=false add -f apps/server"), 2],
   // 통과시킨다
   [bash("rm -rf node_modules dist"), 0],
   [bash("rm -rf apps/client/dist"), 0],
@@ -70,6 +81,11 @@ const guardCases = [
   [bash("rm -rf ./node_modules apps/client/dist"), 0],
   [bash("git add apps/server"), 0],
   [bash("git add apps/client"), 0],
+  [bash("cd apps/client && rm -rf dist"), 0],
+  [bash("git checkout -- apps/client/src/main.ts"), 0],
+  [bash("git restore apps/client/src/main.ts"), 0],
+  [bash("git checkout main"), 0],
+  [bash("git -c core.quotepath=false add apps/client"), 0],
   [bash("pnpm dev"), 0],
   [write("apps/client/src/main.ts", "console.log('hi')"), 0],
 ];
@@ -85,6 +101,7 @@ const files = {
   "apps/client/src/bad-relative.ts": "import { Room } from '../../server/src/room';\n",
   "apps/client/src/good-relative.ts": "import { hud } from './ui/hud';\nimport { rules } from '../../../packages/shared/src/rules';\n",
   "packages/shared/src/bad-relative.ts": "export * from '../../../apps/client/src/main';\n",
+  "apps/client/src/good-prefix.ts": "import { log } from '../../server-tools/log';\n",
   // git add 검사용: .env 는 무시 목록에 있고, keys/deploy.pem 은 실수로 무시 목록에서 빠진 비밀 파일
   ".gitignore": ".env\n",
   ".env.example": "PORT=2567\n",
@@ -97,6 +114,12 @@ for (const [path, content] of Object.entries(files)) {
 }
 const edited = (file_path) => ({ tool_name: "Edit", tool_input: { file_path } });
 const boundaryCases = Object.keys(files).map((p) => [edited(p), p.includes("bad") ? 2 : 0]);
+
+// 프로젝트 밖을 가리키는 심볼릭 링크는 읽지 않는다 (밖의 파일 내용이 진단에 새어 나가지 않게)
+const outside = mkdtempSync(join(tmpdir(), "kkokkal-outside-"));
+writeFileSync(join(outside, "secret.ts"), "import * as THREE from 'three';\n");
+symlinkSync(join(outside, "secret.ts"), join(sandbox, "packages/shared/src/link-outside.ts"));
+boundaryCases.push([edited("packages/shared/src/link-outside.ts"), 0]);
 let failed = 0;
 for (const [hook, cases] of [["guard.mjs", guardCases], ["boundary.mjs", boundaryCases]]) {
   for (const [payload, want] of cases) {
@@ -109,6 +132,15 @@ for (const [hook, cases] of [["guard.mjs", guardCases], ["boundary.mjs", boundar
       console.log(`ok   ${hook} [${label}] → ${code}`);
     }
   }
+}
+
+// 검사 중에 실제로 스테이징되면 안 된다
+const staged = spawnSync("git", ["diff", "--cached", "--name-only"], { cwd: sandbox, encoding: "utf8" }).stdout.trim();
+if (staged) {
+  failed++;
+  console.log(`FAIL guard.mjs 검사 도중 스테이징됨:\n${staged}`);
+} else {
+  console.log("ok   guard.mjs 검사 후 인덱스가 비어 있음");
 }
 
 const cd = run("countdown.mjs", { hook_event_name: "SessionStart" });
