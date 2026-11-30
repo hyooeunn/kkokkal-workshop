@@ -24,7 +24,7 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 
 ## 명령어
 
-Node 22.12 이상, pnpm은 `package.json`의 `packageManager` 버전(corepack으로 맞춘다). 적혀 있지 않은 명령을 있다고 가정하지 않는다.
+Node 22.12 이상, pnpm은 `package.json`의 `packageManager` 버전을 corepack으로 맞춘다. Node 25부터는 corepack이 기본으로 들어 있지 않으니 `corepack --version`이 실패하면 `npm install -g corepack`부터 한다. 적혀 있지 않은 명령을 있다고 가정하지 않는다.
 
 | 명령 | 하는 일 |
 | --- | --- |

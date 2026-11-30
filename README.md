@@ -11,7 +11,7 @@
 
 ## 실행
 
-Node 22.12 이상이 필요하다.
+Node 22.12 이상이 필요하다. Node 25부터는 corepack이 기본으로 들어 있지 않으니, `corepack --version`이 실패하면 `npm install -g corepack`을 먼저 한다.
 
 ```bash
 corepack enable   # package.json 에 적힌 pnpm 버전을 쓰게 한다
