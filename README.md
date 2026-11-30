@@ -14,6 +14,7 @@
 Node 22.12 이상이 필요하다. pnpm은 `package.json`의 `packageManager`와 같은 버전으로 설치한다.
 
 ```bash
+corepack disable pnpm   # 전에 corepack enable 을 한 적이 있을 때만 (충돌하는 pnpm 연결을 지운다)
 npm install -g pnpm@12.23.0
 pnpm install
 pnpm dev          # http://localhost:5173

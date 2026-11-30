@@ -24,7 +24,7 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 
 ## 명령어
 
-Node 22.12 이상. pnpm은 `package.json`의 `packageManager`에 적힌 버전을 `npm install -g pnpm@<그 버전>`으로 설치한다. Node에 들어 있는 corepack은 버전에 따라 최신 pnpm을 실행하지 못하므로 쓰지 않는다. `packageManager`를 올리면 이 안내와 README도 같이 고친다. 적혀 있지 않은 명령을 있다고 가정하지 않는다.
+Node 22.12 이상. pnpm은 `package.json`의 `packageManager`에 적힌 버전을 `npm install -g pnpm@<그 버전>`으로 설치한다. Node에 들어 있는 corepack은 버전에 따라 최신 pnpm을 실행하지 못하므로 쓰지 않는다. 전에 `corepack enable`을 했다면 설치 전에 `corepack disable pnpm`으로 corepack의 pnpm 연결부터 지운다(그대로 두면 전역 설치가 `EEXIST`로 실패할 수 있다). `packageManager`를 올리면 이 안내와 README도 같이 고친다. 적혀 있지 않은 명령을 있다고 가정하지 않는다.
 
 | 명령 | 하는 일 |
 | --- | --- |
