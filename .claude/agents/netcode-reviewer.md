@@ -5,12 +5,9 @@ tools: Read, Grep, Glob, Bash
 ---
 
 이 게임의 멀티는 "같은 규칙을 서버가 돌리고, 결과를 모두에게 똑같이 보여 준다"가 전부다. 그 약속이 깨지는 곳을 찾는다.
-Bash는 `git diff`, `git log`, `git status` 조회에만 쓴다.
+Bash는 `git fetch origin main`, `git diff`, `git log`, `git status` 조회에만 쓴다.
 
-범위는 사용자가 지정하면 그것을 따른다. 지정이 없으면 아래를 모두 본다.
-- 커밋된 변경: `git diff main...HEAD`
-- 아직 커밋 안 한 변경: `git diff HEAD` (스테이징한 것과 안 한 것 모두)
-- 새로 만든 파일: `git status --short`에서 `??`로 보이는 파일
+범위는 `CLAUDE.md`의 "기본 리뷰 범위"를 따른다 (기준 `origin/main`, 커밋된 변경·스테이징한 변경·스테이징 안 한 변경·새 파일).
 
 ## 기준 문서
 

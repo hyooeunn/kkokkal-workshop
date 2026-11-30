@@ -54,6 +54,18 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 
 이슈·커밋·브랜치·PR 규칙은 사용자가 정한다. 사용자가 바꾸자고 하기 전에는 Claude가 고치지 않는다.
 
+## 기본 리뷰 범위
+
+리뷰·점검(`ship-check`, `netcode-reviewer`, `playtest-reviewer`)은 사용자가 범위를 지정하면 그것을 따르고, 지정이 없으면 아래를 모두 본다.
+PR 기준은 로컬 `main`이 아니라 원격 `origin/main`이다. 먼저 `git fetch origin main`으로 최신화한다.
+
+- 커밋된 변경: `git diff origin/main...HEAD`
+- 스테이징한 변경: `git diff --cached`
+- 스테이징 안 한 변경: `git diff`
+- 새 파일: `git status --short`에서 `??`로 보이는 파일
+
+스테이징한 변경과 안 한 변경은 따로 본다. 스테이징한 뒤 작업 파일에서 되돌리면 `git diff HEAD`에는 안 보이지만 커밋에는 들어가기 때문이다.
+
 ## 하네스
 
 | 종류 | 이름 | 하는 일 |
