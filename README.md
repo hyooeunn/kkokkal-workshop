@@ -8,3 +8,18 @@
 - 공개 목표: 2026년 12월 24일
 
 기획 요약은 [docs/plan.md](docs/plan.md)에 있다.
+
+## 실행
+
+Node 22.12 이상이 필요하다.
+
+```bash
+corepack enable   # package.json 에 적힌 pnpm 버전을 쓰게 한다
+pnpm install
+pnpm dev          # http://localhost:5173
+```
+
+| 폴더 | 내용 |
+| --- | --- |
+| `apps/client` | Vite + Three.js 클라이언트 |
+| `packages/shared` | 싱글·멀티가 같이 쓰는 게임 규칙 |

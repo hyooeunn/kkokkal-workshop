@@ -24,9 +24,20 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 
 ## 명령어
 
-아직 코드가 없다. 초기 세팅을 하면 여기에 `pnpm dev`, `pnpm test` 같은 실제 명령을 적는다. 적혀 있지 않은 명령을 있다고 가정하지 않는다.
+Node 22.12 이상, pnpm은 `package.json`의 `packageManager` 버전(corepack으로 맞춘다). 적혀 있지 않은 명령을 있다고 가정하지 않는다.
 
-- 훅 테스트: `node .claude/hooks/test/run.mjs`
+| 명령 | 하는 일 |
+| --- | --- |
+| `pnpm install` | 의존성 설치. 잠금 파일(`pnpm-lock.yaml`)이 바뀌면 같이 커밋한다 |
+| `pnpm dev` | 클라이언트 개발 서버 (Vite) |
+| `pnpm typecheck` | 모든 패키지 타입 검사 (`tsc --noEmit`) |
+| `pnpm lint` | Biome 린트 (`apps/`, `packages/`) |
+| `pnpm format` | Biome 포맷 적용 |
+| `pnpm test` | 모든 패키지 테스트 (지금은 `packages/shared`의 Vitest) |
+| `pnpm build` | 클라이언트 빌드 |
+| `node .claude/hooks/test/run.mjs` | 훅 테스트 |
+
+`apps/server`는 서버 스택이 정해지면 만든다.
 
 CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트를 돌리고, `package.json`이 있으면 `typecheck` → `lint` → `test` → `build` 스크립트를 있는 것만 순서대로 돌린다. 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
 
