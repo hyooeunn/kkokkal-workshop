@@ -9,8 +9,8 @@
 //
 // 파일은 이미 저장된 뒤라 막는 게 아니라, exit 2로 Claude에게 고칠 점을 알려 준다.
 
-import { readFileSync } from "node:fs";
-import { dirname, relative, resolve } from "node:path";
+import { readFileSync, realpathSync } from "node:fs";
+import { dirname, relative, resolve, sep } from "node:path";
 import { readHookInput } from "./lib.mjs";
 
 const input = await readHookInput();
@@ -19,15 +19,24 @@ if (!input) process.exit(0);
 const filePath = input.tool_input?.file_path;
 if (!filePath || !/\.(ts|tsx|js|mjs|cjs|mts|cts)$/.test(filePath)) process.exit(0);
 
-const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
-const rel = relative(root, resolve(root, filePath)).replaceAll("\\", "/");
+// 심볼릭 링크를 풀어 실제 위치로 판단한다. 프로젝트 밖을 가리키는 파일은 읽지 않는다.
+let root;
+let realFile;
+try {
+  root = realpathSync(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
+  realFile = realpathSync(resolve(root, filePath));
+} catch {
+  process.exit(0);
+}
+if (!realFile.startsWith(root + sep)) process.exit(0);
+const rel = relative(root, realFile).replaceAll("\\", "/");
 
 const area = rel.startsWith("packages/shared/") ? "shared" : rel.startsWith("apps/client/") ? "client" : rel.startsWith("apps/server/") ? "server" : null;
 if (!area) process.exit(0);
 
 let source;
 try {
-  source = readFileSync(resolve(root, filePath), "utf8");
+  source = readFileSync(realFile, "utf8");
 } catch {
   process.exit(0);
 }
@@ -42,7 +51,7 @@ const lineOf = (index) => code.slice(0, index).split("\n").length;
 const isThree = (s) => s === "three" || s.startsWith("three/");
 const isServerLib = (s) => s === "colyseus" || s.startsWith("@colyseus/") || s === "ws" || s === "express";
 // "../../server/src/room" 같은 상대 경로는 고친 파일 위치에서 풀어서 실제로 어디를 가리키는지 본다.
-const fileDir = dirname(resolve(root, filePath));
+const fileDir = dirname(realFile);
 const destOf = (s) => (s.startsWith(".") ? relative(root, resolve(fileDir, s)).replaceAll("\\", "/") + "/" : null);
 const AREA_DIR = { client: "apps/client/", server: "apps/server/", shared: "packages/shared/" };
 const touches = (s, pkg) => s === `@kkokkal/${pkg}` || s.startsWith(`@kkokkal/${pkg}/`) || (destOf(s)?.startsWith(AREA_DIR[pkg]) ?? false);
