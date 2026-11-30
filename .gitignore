@@ -1,0 +1,24 @@
+# 의존성과 빌드 결과
+node_modules/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# 환경 변수 (견본 파일만 커밋)
+.env
+.env.*
+!.env.example
+
+# 에디터와 OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# 로그
+*.log
