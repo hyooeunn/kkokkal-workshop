@@ -11,11 +11,11 @@ const hooks = join(dirname(fileURLToPath(import.meta.url)), "..");
 const sandbox = mkdtempSync(join(tmpdir(), "kkokkal-hooks-"));
 spawnSync("git", ["init", "-q"], { cwd: sandbox });
 
-function run(hook, payload) {
+function run(hook, payload, dir = sandbox) {
   const r = spawnSync("node", [join(hooks, hook)], {
     input: JSON.stringify(payload),
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, KKOKKAL_HOOKS: "" },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir, KKOKKAL_HOOKS: "" },
   });
   return { code: r.status, err: r.stderr, out: r.stdout };
 }
@@ -68,6 +68,11 @@ const guardCases = [
   [bash("git -C apps restore .."), 2],
   [bash("git add -f --no-dry-run apps/server"), 2],
   [bash("git -c core.quotepath=false add -f apps/server"), 2],
+  // 3차 리뷰 반영: popd, 서브셸
+  [bash("pushd .. && popd && rm -rf apps"), 2],
+  [bash("(cd .. && pwd); rm -rf apps"), 2],
+  [bash("(cd ..); rm -rf apps"), 2],
+  [bash("(rm -rf apps)"), 2],
   // 통과시킨다
   [bash("rm -rf node_modules dist"), 0],
   [bash("rm -rf apps/client/dist"), 0],
@@ -82,6 +87,9 @@ const guardCases = [
   [bash("git add apps/server"), 0],
   [bash("git add apps/client"), 0],
   [bash("cd apps/client && rm -rf dist"), 0],
+  [bash("(cd apps/client && rm -rf dist)"), 0],
+  [bash("echo $(pwd) && cd apps/client && rm -rf dist"), 0],
+  [bash("pushd apps/client && rm -rf dist && popd"), 0],
   [bash("git checkout -- apps/client/src/main.ts"), 0],
   [bash("git restore apps/client/src/main.ts"), 0],
   [bash("git checkout main"), 0],
@@ -131,6 +139,28 @@ for (const [hook, cases] of [["guard.mjs", guardCases], ["boundary.mjs", boundar
     } else {
       console.log(`ok   ${hook} [${label}] → ${code}`);
     }
+  }
+}
+
+// 한글 경로: git 은 기본(core.quotepath=true)으로 비 ASCII 경로를 따옴표로 감싸 출력한다.
+// 다른 비밀 파일이 없는 별도 저장소에서, 한글 폴더 안의 무시된 .env 만 잡히는지 본다.
+const korean = mkdtempSync(join(tmpdir(), "kkokkal-ko-"));
+spawnSync("git", ["init", "-q"], { cwd: korean });
+mkdirSync(join(korean, "apps/server/설정"), { recursive: true });
+writeFileSync(join(korean, ".gitignore"), ".env\n");
+writeFileSync(join(korean, "apps/server/설정/.env"), "SECRET=1\n");
+writeFileSync(join(korean, "list.txt"), "apps/server/설정/.env\n");
+for (const [command, want] of [
+  ["git add -f apps/server/설정", 2],
+  ["git add -f --pathspec-from-file=list.txt", 2],
+  ["git add apps/server/설정", 0],
+]) {
+  const { code, err } = run("guard.mjs", bash(command), korean);
+  if (code !== want) {
+    failed++;
+    console.log(`FAIL guard.mjs [${command}] (한글 경로) 기대 ${want}, 실제 ${code}\n${err}`);
+  } else {
+    console.log(`ok   guard.mjs [${command}] (한글 경로) → ${code}`);
   }
 }
 
