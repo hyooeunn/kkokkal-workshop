@@ -92,13 +92,37 @@ function toAbsolute(word, base) {
   return base ? resolve(base, w) : null;
 }
 
+const dirStack = []; // pushd/popd 가 쌓는 위치
+
 function followCd(t) {
-  const first = t[0]?.replace(/^\(/, "");
-  if (first !== "cd" && first !== "pushd") return;
-  const target = t[1];
-  if (!target || target === "~") cwd = home;
-  else if (target === "-") cwd = null;
-  else cwd = toAbsolute(target, cwd);
+  const [first, target] = t;
+  if (first === "cd") {
+    if (!target || target === "~") cwd = home;
+    else if (target === "-") cwd = null;
+    else cwd = toAbsolute(target, cwd);
+  } else if (first === "pushd") {
+    dirStack.push(cwd);
+    cwd = target ? toAbsolute(target, cwd) : null; // 인자 없는 pushd 는 위치를 맞바꾼다: 추적하지 않는다
+  } else if (first === "popd") {
+    cwd = dirStack.length ? dirStack.pop() : null;
+  }
+}
+
+// 서브셸 "( ... )", "$( ... )" 안의 cd 는 바깥 위치를 바꾸지 않는다.
+// 구간 앞의 "(" 와 끝의 ")" 를 세어 들어갈 때 위치를 저장하고 나올 때 되돌린다.
+function subshellMarks(segment, raw) {
+  const opens = raw[0]?.match(/^(\$?\()+/)?.[0].split("(").length - 1 || 0;
+  const trailing = raw.at(-1)?.match(/\)+$/)?.[0].length ?? 0;
+  const inner = segment.trim().replace(/^(\$?\()+/, "").replace(/\)+$/, "");
+  const innerOpen = Math.max(0, (inner.match(/\(/g)?.length ?? 0) - (inner.match(/\)/g)?.length ?? 0));
+  return { opens, closes: Math.max(0, trailing - innerOpen) };
+}
+
+function stripParens(raw, { opens, closes }) {
+  const t = [...raw];
+  if (opens && t.length) t[0] = t[0].replace(/^(\$?\()+/, "");
+  if (closes && t.length) t[t.length - 1] = t.at(-1).slice(0, -closes);
+  return t.filter(Boolean);
 }
 
 // 지우면 안 되는 곳: 루트, 홈, 프로젝트 폴더와 그 상위, 프로젝트의 핵심 폴더, 최상위 시스템 폴더.
@@ -192,7 +216,8 @@ function filesGitWouldAdd(args, dir) {
   const specs = pathspecs(args);
   if (!specs.length && !opts.has("--all") && !opts.has("--update")) return [];
   try {
-    const out = execFileSync("git", ["add", "--dry-run", ...opts, "--", ...specs], {
+    // core.quotepath=false: 한글 같은 비 ASCII 경로를 따옴표·이스케이프 없이 그대로 받는다.
+    const out = execFileSync("git", ["-c", "core.quotepath=false", "add", "--dry-run", ...opts, "--", ...specs], {
       cwd: dir,
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
@@ -200,23 +225,40 @@ function filesGitWouldAdd(args, dir) {
     return out
       .split("\n")
       .map((l) => l.match(/^add '(.+)'$/)?.[1])
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(unquote);
   } catch {
     return null;
   }
 }
 
-function untrackedFiles(includeIgnored, dir) {
-  const argv = ["ls-files", "--others", ...(includeIgnored ? [] : ["--exclude-standard"])];
+// 특수 문자가 든 경로는 quotepath 를 꺼도 C 스타일 따옴표로 올 수 있다: "a\"b" → a"b
+function unquote(path) {
+  if (!/^".*"$/.test(path)) return path;
   try {
-    return execFileSync("git", argv, { cwd: dir ?? projectDir, encoding: "utf8" }).split("\n").filter(Boolean);
+    return JSON.parse(path);
+  } catch {
+    return path.slice(1, -1);
+  }
+}
+
+function untrackedFiles(includeIgnored, dir) {
+  // -z: 경로를 NUL 로 구분해 따옴표·이스케이프 없이 받는다.
+  const argv = ["ls-files", "-z", "--others", ...(includeIgnored ? [] : ["--exclude-standard"])];
+  try {
+    return execFileSync("git", argv, { cwd: dir ?? projectDir, encoding: "utf8" }).split("\0").filter(Boolean);
   } catch {
     return [];
   }
 }
 
+const scopes = []; // 서브셸에 들어갈 때의 위치
+
 for (const segment of splitCommand(command)) {
-  const t = words(segment);
+  const raw = words(segment);
+  const marks = subshellMarks(segment, raw);
+  const t = stripParens(raw, marks);
+  for (let i = 0; i < marks.opens; i++) scopes.push(cwd);
 
   if (t[0] === "sudo" && t[1] === "rm") {
     block(HOOK, "차단: sudo rm", "관리자 권한 삭제는 직접 실행한다.");
@@ -225,9 +267,16 @@ for (const segment of splitCommand(command)) {
     block(HOOK, "차단: rm -rf 로 루트·홈·작업 폴더 통째 삭제 (또는 위치를 알 수 없는 곳에서 삭제)", "지울 대상을 정확한 경로로 적는다. (node_modules, dist 같은 건 막지 않는다)");
   }
   followCd(t);
+  try {
+    checkGit(t);
+  } finally {
+    for (let i = 0; i < marks.closes; i++) cwd = scopes.length ? scopes.pop() : null;
+  }
+}
 
+function checkGit(t) {
   const git = gitCommand(t);
-  if (!git) continue;
+  if (!git) return;
   const { sub, args } = git;
   const gitDir = gitDirOf(t);
 
