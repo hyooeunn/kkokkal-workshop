@@ -24,11 +24,22 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 
 ## 명령어
 
-아직 코드가 없다. 초기 세팅을 하면 여기에 `pnpm dev`, `pnpm test` 같은 실제 명령을 적는다. 적혀 있지 않은 명령을 있다고 가정하지 않는다.
+Node 22.12 이상. pnpm은 `package.json`의 `packageManager`에 적힌 버전을 `npm install -g pnpm@<그 버전>`으로 설치한다. Node에 들어 있는 corepack은 버전에 따라 최신 pnpm을 실행하지 못하므로 쓰지 않는다. 전에 `corepack enable`을 했다면 설치 전에 `corepack disable pnpm`으로 corepack의 pnpm 연결부터 지운다(그대로 두면 전역 설치가 `EEXIST`로 실패할 수 있다). `packageManager`를 올리면 이 안내와 README도 같이 고친다. 적혀 있지 않은 명령을 있다고 가정하지 않는다.
 
-- 훅 테스트: `node .claude/hooks/test/run.mjs`
+| 명령 | 하는 일 |
+| --- | --- |
+| `pnpm install` | 의존성 설치. 잠금 파일(`pnpm-lock.yaml`)이 바뀌면 같이 커밋한다 |
+| `pnpm dev` | 클라이언트 개발 서버 (Vite) |
+| `pnpm typecheck` | 모든 패키지 타입 검사 (`tsc --noEmit`) |
+| `pnpm lint` | Biome 린트 (`apps/`, `packages/`) |
+| `pnpm format` | Biome 포맷 적용 |
+| `pnpm test` | 모든 패키지 테스트 (지금은 `packages/shared`의 Vitest) |
+| `pnpm build` | 클라이언트 빌드 |
+| `node .claude/hooks/test/run.mjs` | 훅 테스트 |
 
-CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트를 돌리고, `package.json`이 있으면 `typecheck` → `lint` → `test` → `build` 스크립트를 있는 것만 순서대로 돌린다. 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
+`apps/server`는 서버 스택이 정해지면 만든다.
+
+CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트와 `typecheck` → `lint` → `test` → `build`를 모두 돌린다. 네 스크립트는 지우지 않는다(없으면 CI가 실패한다). 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
 
 ## 이슈 규칙
 
@@ -55,6 +66,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트를 돌�
 - 제목: `[type] 설명 - #이슈번호` (이슈가 없으면 ` - #번호`를 뺀다)
 - 본문: `.github/PULL_REQUEST_TEMPLATE.md`를 따르고, 화면이 바뀌면 스크린샷이나 GIF를 꼭 넣는다.
 - 올리기 전에 `ship-check` 스킬로 점검한다.
+- 혼자 작업하는 레포라 따로 승인을 기다리지 않는다. CI가 통과하고 처리 안 한 리뷰 코멘트가 없으면 Claude가 바로 스쿼시 머지한다. 머지 커밋 메시지는 직접 지정해서 GitHub가 `Co-authored-by` 줄을 자동으로 붙이지 않게 한다.
 - 리뷰 코멘트(사람이든 봇이든)를 처리하면 그 스레드에 답글을 단다. 반영했으면 무엇을 어떻게 고쳤는지와 커밋 제목을, 반영하지 않았으면 그 이유를 적는다. 줄 단위 스레드가 없는 리뷰 본문 의견은 PR 댓글 하나로 모아 답한다.
 
 이슈·커밋·브랜치·PR 규칙은 사용자가 정한다. 사용자가 바꾸자고 하기 전에는 Claude가 고치지 않는다.

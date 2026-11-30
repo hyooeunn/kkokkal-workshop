@@ -1,0 +1,19 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #2e3a5c;
+}
+
+#app,
+#app canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* 낮은 해상도로 그린 화면을 늘릴 때 부드럽게 뭉개지 않고 도트 그대로 키운다. */
+#app canvas {
+  image-rendering: pixelated;
+}
