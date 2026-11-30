@@ -28,6 +28,8 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 
 - 훅 테스트: `node .claude/hooks/test/run.mjs`
 
+CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트를 돌리고, `package.json`이 있으면 `typecheck` → `lint` → `test` → `build` 스크립트를 있는 것만 순서대로 돌린다. 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
+
 ## 이슈 규칙
 
 - 제목: `[종류] 할 일 또는 문제` (예: `[기능] 선물 포장 미니게임`, `[버그] 멀티에서 상자가 복제됨`)

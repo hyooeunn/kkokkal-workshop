@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# 같은 브랜치에 새로 푸시하면 이전 실행은 취소한다.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hooks:
+    name: 훅 테스트
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node .claude/hooks/test/run.mjs
+
+  app:
+    name: 타입 · 린트 · 테스트 · 빌드
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # 아직 코드가 없을 때(package.json 없음)는 건너뛴다.
+      - id: project
+        run: |
+          if [ -f package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f pnpm-lock.yaml ]; then echo "lockfile=true" >> "$GITHUB_OUTPUT"; else echo "lockfile=false" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.project.outputs.exists == 'false'
+        run: echo "package.json 이 없어 앱 검사를 건너뜁니다."
+
+      # pnpm 버전은 package.json 의 packageManager 를 따른다.
+      - if: steps.project.outputs.exists == 'true'
+        uses: pnpm/action-setup@v6
+
+      - if: steps.project.outputs.exists == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: ${{ steps.project.outputs.lockfile == 'true' && 'pnpm' || '' }}
+
+      # 잠금 파일이 있으면 그대로 설치하고, 아직 없으면(첫 세팅 직후) 일반 설치한다.
+      - if: steps.project.outputs.exists == 'true'
+        run: |
+          if [ "${{ steps.project.outputs.lockfile }}" = "true" ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+
+      - if: steps.project.outputs.exists == 'true'
+        run: pnpm run --if-present typecheck
+      - if: steps.project.outputs.exists == 'true'
+        run: pnpm run --if-present lint
+      - if: steps.project.outputs.exists == 'true'
+        run: pnpm run --if-present test
+      - if: steps.project.outputs.exists == 'true'
+        run: pnpm run --if-present build
