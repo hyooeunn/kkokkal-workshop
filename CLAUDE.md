@@ -40,7 +40,7 @@ docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 - 한 커밋에는 한 가지 일만 담는다.
 - **커밋에 Claude를 넣지 않는다. 작성자는 hyooeunn 한 명만.**
   - 작성자와 커미터: `hyooeunn <206808622+hyooeunn@users.noreply.github.com>`
-  - 커밋 전에 `git config user.name`이 `hyooeunn`인지 확인하고, 아니면 이 레포에만 `git config user.name hyooeunn`, `git config user.email 206808622+hyooeunn@users.noreply.github.com`으로 맞춘다.
+  - 커밋 전에 `git config user.name`과 `git config user.email`을 **둘 다** 확인한다. 하나라도 다르면 이 레포에만 두 값을 함께 맞춘다: `git config user.name hyooeunn`, `git config user.email 206808622+hyooeunn@users.noreply.github.com`
   - `Co-Authored-By` 같은 AI 공동 저자 줄, 세션 링크, "Generated with Claude" 문구를 커밋 메시지와 PR 본문에 넣지 않는다.
 
 ## 브랜치 규칙
