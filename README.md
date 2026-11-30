@@ -11,10 +11,10 @@
 
 ## 실행
 
-Node 22.12 이상이 필요하다. Node 25부터는 corepack이 기본으로 들어 있지 않으니, `corepack --version`이 실패하면 `npm install -g corepack`을 먼저 한다.
+Node 22.12 이상이 필요하다. pnpm은 `package.json`의 `packageManager`와 같은 버전으로 설치한다.
 
 ```bash
-corepack enable   # package.json 에 적힌 pnpm 버전을 쓰게 한다
+npm install -g pnpm@12.23.0
 pnpm install
 pnpm dev          # http://localhost:5173
 ```
