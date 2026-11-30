@@ -11,7 +11,7 @@
 
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { block, gitCommand, readHookInput, splitCommand, words } from "./lib.mjs";
 
 const HOOK = "guard";
@@ -69,20 +69,44 @@ if (/(curl|wget)[^|]*\|\s*(sudo\s+)?(ba|z|da)?sh\b/.test(command)) {
 }
 
 const projectDir = resolve(process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd());
-const shellDir = resolve(input.cwd || projectDir);
 const home = homedir();
 
-// 지우면 안 되는 곳: 루트, 홈, 프로젝트 폴더와 그 상위, 프로젝트의 핵심 폴더, 최상위 시스템 폴더.
-// 대상은 절대 경로로 바꿔서 비교한다. 그래야 "./apps", "/home/me/kkokkal-workshop" 같은 다른 표기로 빠져나가지 못한다.
-const PROTECTED_IN_PROJECT = ["apps", "packages", ".git", ".claude", "docs"].map((d) => join(projectDir, d));
+// 명령 안의 cd 를 따라가며 "지금 어느 폴더에서 실행되는지"를 추적한다.
+// 위치를 알 수 없게 되면(cd -, cd $DIR 등) null 로 두고, 그 뒤의 상대 경로 삭제는 보수적으로 막는다.
+let cwd = resolve(input.cwd || projectDir);
 
-function rmTarget(word) {
+function expand(word, base) {
   let w = word.replace(/^(~|\$HOME|\$\{HOME\})(?=\/|$)/, home);
-  w = w.replace(/\/?\*$/, "") || "."; // "dir/*" 는 dir 안을 통째로 지우는 것과 같다
-  return resolve(shellDir, w);
+  if (/^(\$PWD|\$\{PWD\})(?=\/|$)/.test(w)) {
+    if (!base) return null;
+    w = w.replace(/^(\$PWD|\$\{PWD\})/, base);
+  }
+  return w;
 }
 
+// 상대 경로는 base 기준 절대 경로로 바꾼다. base 를 모르면 null.
+function toAbsolute(word, base) {
+  const w = expand(word, base);
+  if (w === null || /\$/.test(w)) return null; // 풀 수 없는 변수
+  if (isAbsolute(w)) return resolve(w);
+  return base ? resolve(base, w) : null;
+}
+
+function followCd(t) {
+  const first = t[0]?.replace(/^\(/, "");
+  if (first !== "cd" && first !== "pushd") return;
+  const target = t[1];
+  if (!target || target === "~") cwd = home;
+  else if (target === "-") cwd = null;
+  else cwd = toAbsolute(target, cwd);
+}
+
+// 지우면 안 되는 곳: 루트, 홈, 프로젝트 폴더와 그 상위, 프로젝트의 핵심 폴더, 최상위 시스템 폴더.
+// 대상은 절대 경로로 바꿔서 비교한다. 그래야 "./apps", "$PWD", "cd .. && rm -rf <프로젝트>" 같은 다른 표기로 빠져나가지 못한다.
+const PROTECTED_IN_PROJECT = ["apps", "packages", ".git", ".claude", "docs"].map((d) => join(projectDir, d));
+
 function isProtected(path) {
+  if (path === null) return true; // 위치를 모르면 막는다
   if (path === "/" || path === home || path === projectDir) return true;
   if (projectDir.startsWith(path + sep) || home.startsWith(path + sep)) return true; // 상위 폴더
   if (PROTECTED_IN_PROJECT.includes(path)) return true;
@@ -101,8 +125,9 @@ function rmWipes(t) {
     else if (/^-[a-zA-Z]+$/.test(w)) {
       if (/[rR]/.test(w)) recursive = true;
       if (/f/.test(w)) force = true;
-    } else if (!w.startsWith("-") && isProtected(rmTarget(w))) {
-      wipes = true;
+    } else if (!w.startsWith("-")) {
+      const target = w.replace(/\/?\*$/, "") || "."; // "dir/*" 는 dir 안을 통째로 지우는 것과 같다
+      if (isProtected(toAbsolute(target, cwd))) wipes = true;
     }
   }
   return recursive && force && wipes;
@@ -114,16 +139,64 @@ function isSecretFile(path) {
   return /^\.env(\..+)?$/.test(name) || /\.(pem|key|p12|pfx|jks|keystore)$/.test(name) || ["id_rsa", "id_ed25519", "credentials.json"].includes(name);
 }
 
-// git add 가 실제로 담을 파일 목록을 git 에게 직접 물어본다 (--dry-run).
-// 디렉터리 add, -f 로 무시 파일 강제 추가, -A 를 모두 git 이 해석한 그대로 본다.
-// 물어보지 못하면 null 을 돌려주고, 그때는 보수적으로 추적 안 하는 파일 전체를 검사한다.
-function filesGitWouldAdd(tokens) {
-  const at = tokens.indexOf("git");
-  const argv = tokens.slice(at + 1);
-  const addAt = argv.indexOf("add");
-  argv.splice(addAt + 1, 0, "--dry-run");
+// `git -C dir ...` 이면 dir 기준, 아니면 지금 위치 기준으로 git 이 돈다.
+function gitDirOf(t) {
+  const at = t.indexOf("git");
+  for (let i = at + 1; i < t.length && t[i].startsWith("-"); i++) {
+    if (t[i] === "-C") return toAbsolute(t[i + 1] ?? "", cwd);
+    if (["-c", "--git-dir", "--work-tree"].includes(t[i])) i++;
+  }
+  return cwd;
+}
+
+// pathspec 이 작업 폴더 전체(또는 그 이상)를 가리키는지. ".", "./", ".." , ":/" 등 표기와 상관없이 본다.
+function pathspecs(args) {
+  const out = [];
+  let afterDashes = false;
+  for (const a of args) {
+    if (!afterDashes && a === "--") afterDashes = true;
+    else if (afterDashes || !a.startsWith("-")) out.push(a);
+  }
+  return out;
+}
+function coversWholeTree(args, dir) {
+  return pathspecs(args).some((a) => {
+    if (a === ":/" || a === ":/." || a === ":(top)") return true;
+    const p = toAbsolute(a, dir);
+    if (p === null) return [".", "./", ".."].includes(a);
+    return p === dir || p === projectDir || projectDir.startsWith(p + sep) || (dir !== null && dir.startsWith(p + sep));
+  });
+}
+
+// git add 가 실제로 담을 파일 목록을 git 에게 묻는다 (--dry-run).
+// 사용자가 쓴 인자를 그대로 넘기지 않는다: --no-dry-run 이나 -c 같은 전역 옵션이 섞이면
+// "검사"가 실제로 스테이징하거나 다른 동작을 할 수 있기 때문이다.
+// 범위를 정하는 옵션(-A, -u, -f)과 pathspec 만 골라서 안전한 dry-run 명령을 새로 만든다.
+function filesGitWouldAdd(args, dir) {
+  if (!dir) return null;
+  const opts = new Set();
+  let afterDashes = false;
+  for (const a of args) {
+    if (afterDashes || !a.startsWith("-")) continue;
+    if (a === "--") afterDashes = true;
+    else if (a === "--all") opts.add("--all");
+    else if (a === "--update") opts.add("--update");
+    else if (a === "--force") opts.add("--force");
+    else if (a.startsWith("--pathspec-from-file")) return null; // 목록을 파일에서 읽으면 미리 알 수 없다
+    else if (/^-[a-zA-Z]+$/.test(a)) {
+      if (a.includes("A")) opts.add("--all");
+      if (a.includes("u")) opts.add("--update");
+      if (a.includes("f")) opts.add("--force");
+    }
+  }
+  const specs = pathspecs(args);
+  if (!specs.length && !opts.has("--all") && !opts.has("--update")) return [];
   try {
-    const out = execFileSync("git", argv, { cwd: shellDir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const out = execFileSync("git", ["add", "--dry-run", ...opts, "--", ...specs], {
+      cwd: dir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    });
     return out
       .split("\n")
       .map((l) => l.match(/^add '(.+)'$/)?.[1])
@@ -133,10 +206,10 @@ function filesGitWouldAdd(tokens) {
   }
 }
 
-function untrackedFiles(includeIgnored) {
+function untrackedFiles(includeIgnored, dir) {
   const argv = ["ls-files", "--others", ...(includeIgnored ? [] : ["--exclude-standard"])];
   try {
-    return execFileSync("git", argv, { cwd: shellDir, encoding: "utf8" }).split("\n").filter(Boolean);
+    return execFileSync("git", argv, { cwd: dir ?? projectDir, encoding: "utf8" }).split("\n").filter(Boolean);
   } catch {
     return [];
   }
@@ -149,12 +222,14 @@ for (const segment of splitCommand(command)) {
     block(HOOK, "차단: sudo rm", "관리자 권한 삭제는 직접 실행한다.");
   }
   if (rmWipes(t)) {
-    block(HOOK, "차단: rm -rf 로 루트·홈·작업 폴더 통째 삭제", "지울 대상을 정확히 적는다. (node_modules, dist 같은 건 막지 않는다)");
+    block(HOOK, "차단: rm -rf 로 루트·홈·작업 폴더 통째 삭제 (또는 위치를 알 수 없는 곳에서 삭제)", "지울 대상을 정확한 경로로 적는다. (node_modules, dist 같은 건 막지 않는다)");
   }
+  followCd(t);
 
   const git = gitCommand(t);
   if (!git) continue;
   const { sub, args } = git;
+  const gitDir = gitDirOf(t);
 
   if (sub === "push") {
     const forced = args.some((a) => a === "--force" || /^-[a-zA-Z]*f[a-zA-Z]*$/.test(a) || /^\+/.test(a));
@@ -171,22 +246,21 @@ for (const segment of splitCommand(command)) {
     const dry = args.some((a) => a === "--dry-run" || /^-[a-zA-Z]*n/.test(a));
     if (force && !dry) block(HOOK, "차단: git clean -f", "추적 안 하는 파일이 지워진다. -n 으로 목록부터 본다.");
   }
-  const wholeTree = args.includes(".") || args.includes(":/");
-  if (sub === "checkout" && wholeTree) {
+  if (sub === "checkout" && coversWholeTree(args, gitDir)) {
     block(HOOK, "차단: git checkout . (작업 중인 변경 전부 버리기)", "버릴 파일을 하나씩 지정하거나 git stash 를 쓴다.");
   }
-  if (sub === "restore" && wholeTree) {
+  if (sub === "restore" && coversWholeTree(args, gitDir)) {
     // --staged 만 있으면 스테이징만 풀고 작업 내용은 남는다. --worktree(-W)가 같이 있으면 작업 내용도 버린다.
     const staged = args.some((a) => a === "--staged" || /^-[a-zA-Z]*S/.test(a));
     const worktree = args.some((a) => a === "--worktree" || /^-[a-zA-Z]*W/.test(a));
     if (!staged || worktree) block(HOOK, "차단: git restore . (작업 중인 변경 전부 버리기)", "버릴 파일을 하나씩 지정하거나 git stash 를 쓴다.");
   }
   if (sub === "add") {
-    for (const a of args) {
-      if (!a.startsWith("-") && isSecretFile(a)) block(HOOK, `차단: 비밀 파일 git add (${a})`, ".gitignore 에 추가한다.");
+    for (const a of pathspecs(args)) {
+      if (isSecretFile(a)) block(HOOK, `차단: 비밀 파일 git add (${a})`, ".gitignore 에 추가한다.");
     }
     const forced = args.some((a) => a === "--force" || /^-[a-zA-Z]*f/.test(a));
-    const selected = filesGitWouldAdd(t) ?? untrackedFiles(forced);
+    const selected = filesGitWouldAdd(args, gitDir) ?? untrackedFiles(forced, gitDir);
     const secret = selected.find(isSecretFile);
     if (secret) block(HOOK, `차단: 담으려는 파일 중에 비밀 파일이 있음 (${secret})`, "이 파일을 .gitignore 에 넣고, -f 없이 다시 담는다.");
   }
