@@ -10,7 +10,7 @@
 // 파일은 이미 저장된 뒤라 막는 게 아니라, exit 2로 Claude에게 고칠 점을 알려 준다.
 
 import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { readHookInput } from "./lib.mjs";
 
 const input = await readHookInput();
@@ -41,13 +41,17 @@ const lineOf = (index) => code.slice(0, index).split("\n").length;
 
 const isThree = (s) => s === "three" || s.startsWith("three/");
 const isServerLib = (s) => s === "colyseus" || s.startsWith("@colyseus/") || s === "ws" || s === "express";
-const touches = (s, pkg, dir) => s === `@kkokkal/${pkg}` || s.startsWith(`@kkokkal/${pkg}/`) || s.includes(`apps/${dir}`);
+// "../../server/src/room" 같은 상대 경로는 고친 파일 위치에서 풀어서 실제로 어디를 가리키는지 본다.
+const fileDir = dirname(resolve(root, filePath));
+const destOf = (s) => (s.startsWith(".") ? relative(root, resolve(fileDir, s)).replaceAll("\\", "/") + "/" : null);
+const AREA_DIR = { client: "apps/client/", server: "apps/server/", shared: "packages/shared/" };
+const touches = (s, pkg) => s === `@kkokkal/${pkg}` || s.startsWith(`@kkokkal/${pkg}/`) || (destOf(s)?.startsWith(AREA_DIR[pkg]) ?? false);
 
 const RULES = {
   shared: {
     imports: [
       [isThree, "three는 렌더링 코드다. 규칙 모듈은 화면을 몰라야 서버에서도 돈다."],
-      [(s) => touches(s, "client", "client") || touches(s, "server", "server"), "shared는 아무 앱도 import하지 않는다. 의존은 앱 → shared 한 방향."],
+      [(s) => touches(s, "client") || touches(s, "server"), "shared는 아무 앱도 import하지 않는다. 의존은 앱 → shared 한 방향."],
       [isServerLib, "서버 라이브러리는 apps/server에서만 쓴다."],
     ],
     globals: [
@@ -57,13 +61,13 @@ const RULES = {
     ],
   },
   client: {
-    imports: [[(s) => touches(s, "server", "server"), "클라이언트는 서버 코드를 import하지 않는다. 주고받는 형식은 shared에 둔다."]],
+    imports: [[(s) => touches(s, "server"), "클라이언트는 서버 코드를 import하지 않는다. 주고받는 형식은 shared에 둔다."]],
     globals: [],
   },
   server: {
     imports: [
       [isThree, "서버는 화면을 그리지 않는다. three가 필요해 보이면 그 로직을 shared로 옮긴다."],
-      [(s) => touches(s, "client", "client"), "서버는 클라이언트 코드를 import하지 않는다."],
+      [(s) => touches(s, "client"), "서버는 클라이언트 코드를 import하지 않는다."],
     ],
     globals: [],
   },
