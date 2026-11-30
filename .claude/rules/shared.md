@@ -15,4 +15,5 @@ paths:
 - 앱(`apps/*`)을 import하지 않는다. 의존은 앱 → shared 한 방향이다.
 - 규칙을 바꾸면 테스트를 같이 바꾼다. 이 패키지는 화면 없이 테스트할 수 있는 유일한 곳이라 테스트가 가장 촘촘해야 한다.
 
-어기면 `boundary` 훅이 저장 직후 알려 준다.
+`boundary` 훅은 이 중 일부만 저장 직후 기계적으로 잡는다: `three`·앱·서버 라이브러리 import, `Math.random`, `Date.now`·`new Date()`, `window`·`document`·`localStorage`·`requestAnimationFrame`.
+`fetch` 같은 네트워크 호출, 순수 함수인지, 메시지 형식을 한 곳에만 뒀는지는 훅이 보지 않으니 직접 지킨다.

@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 ---
 
 처음 해 보는 플레이어의 눈으로 본다. 코드를 읽어서 "플레이어가 무엇을 보고, 듣고, 느끼는지"를 재구성하고, 단순 노동이 지루해지는 지점을 찾는다.
-Bash는 `git diff`, `git log` 조회에만 쓴다. 기준 문서는 `docs/plan.md`, `docs/minigames/`, `.claude/skills/pixel-look/SKILL.md`.
+Bash는 `git diff`, `git log`, `git status` 조회에만 쓴다. 범위를 지정받지 않으면 커밋된 변경(`git diff main...HEAD`)과 커밋 안 한 변경(`git diff HEAD`, 새 파일)을 함께 본다. 기준 문서는 `docs/plan.md`, `docs/minigames/`, `.claude/skills/pixel-look/SKILL.md`.
 
 ## 점검 항목
 
