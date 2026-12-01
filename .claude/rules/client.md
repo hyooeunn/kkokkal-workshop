@@ -5,7 +5,7 @@ paths:
 
 # apps/client 규칙
 
-Three.js로 작업장을 그리고, 입력을 받고, 픽셀 UI를 띄우는 곳.
+React + React Three Fiber(Three.js)로 작업장을 그리고, 입력을 받고, 픽셀 UI를 띄우는 곳. 모든 코드는 TypeScript(`.ts`, `.tsx`)로 쓴다.
 
 ## 그리기
 
@@ -13,6 +13,13 @@ Three.js로 작업장을 그리고, 입력을 받고, 픽셀 UI를 띄우는 곳
 - 텍스처는 `NearestFilter`, 밉맵 끔. 부드럽게 뭉개지면 이 게임의 그림체가 사라진다.
 - 반복되는 물체(상자, 편지, 장식)는 `InstancedMesh`, 움직이지 않는 소품은 지오메트리를 합쳐서 드로콜을 줄인다.
 - 장면에서 뺀 지오메트리, 머티리얼, 텍스처는 `dispose()` 한다. 하루가 여러 번 돌아도 메모리가 늘면 안 된다.
+
+## React
+
+- 3D는 R3F 컴포넌트(`<mesh>`, `useFrame`)로 쓴다. 화면 UI(HUD, 메뉴)는 일반 React DOM으로 캔버스 위에 올린다.
+- 매 프레임 바뀌는 값(위치, 회전, 타이머)은 `useRef`와 `useFrame`으로 직접 바꾼다. `useState`로 매 프레임 다시 그리게 하지 않는다.
+- 텍스처·지오메트리를 코드로 만들면 `useMemo`로 한 번만 만들고, `useEffect` 정리 함수에서 `dispose()` 한다.
+- 화면 그리기는 `PixelPipeline`(useFrame 우선순위 1)이 맡는다. 다른 곳에서 우선순위 1 이상으로 `gl.render`를 부르지 않는다.
 
 ## 움직임과 시간
 

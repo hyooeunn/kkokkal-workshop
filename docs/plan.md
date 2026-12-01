@@ -34,7 +34,7 @@
 
 ## 기술 구조 (초안)
 
-- 클라이언트: Vite + Three.js + TypeScript
+- 클라이언트: Vite + React + React Three Fiber(Three.js) + TypeScript
 - 서버: 작업 결과를 서버가 판정하고(서버 권위), 엘프 위치는 중계만 한다. 스택은 미정 (Colyseus 우선 검토, Spring 대안)
 - 규칙 모듈: 싱글은 브라우저에서, 멀티는 서버에서 같은 규칙으로 실행
 
