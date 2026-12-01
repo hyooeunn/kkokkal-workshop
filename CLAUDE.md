@@ -1,7 +1,7 @@
 # 꼬깔모자 작업장
 
 산타 작업장의 엘프가 되어 이브까지 편지 분류 → 선물 포장 → 썰매 적재 → 루돌프 출발을 반복하는 1인칭 코지 노동 게임.
-싱글과 2~4인 협동 멀티를 지원하고, 2026-12-24 공개가 목표다. 기획 요약은 `docs/plan.md`.
+싱글과 2~4인 협동 멀티를 지원하고, 2026-12-20 기능 완성, 2026-12-24 공개가 목표다. 기획 요약은 `docs/plan.md`.
 
 ## 가장 중요한 원칙
 
@@ -14,7 +14,7 @@
 
 ```
 apps/client      @kkokkal/client  Vite + React + React Three Fiber + TypeScript. 그리기, 입력, 픽셀 UI
-apps/server      @kkokkal/server  멀티 서버. 방, 판정, 중계 (스택 미정: Colyseus 우선 검토)
+apps/server      @kkokkal/server  Colyseus 멀티 서버. 방, 판정, 중계 (12/15 멀티 단계에서 만든다)
 packages/shared  @kkokkal/shared  게임 규칙, 상태 타입, 메시지 형식
 docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 ```
@@ -37,7 +37,7 @@ Node 22.12 이상. pnpm은 `package.json`의 `packageManager`에 적힌 버전�
 | `pnpm build` | 클라이언트 빌드 |
 | `node .claude/hooks/test/run.mjs` | 훅 테스트 |
 
-`apps/server`는 서버 스택이 정해지면 만든다.
+`apps/server`는 12/15 멀티 단계에서 Colyseus로 만든다.
 
 CI(`.github/workflows/ci.yml`)는 PR과 main 푸시마다 훅 테스트와 `typecheck` → `lint` → `test` → `build`를 모두 돌린다. 네 스크립트는 지우지 않는다(없으면 CI가 실패한다). 로컬에서 같은 순서로 통과시킨 뒤 PR을 올린다.
 
@@ -103,5 +103,5 @@ PR 기준은 로컬 `main`이 아니라 원격 `origin/main`이다. 먼저 `git 
 ## 하지 말 것
 
 - 레퍼런스 게임의 그림, 레이아웃, UI를 그대로 따라 만들지 않는다. 분위기만 참고한다.
-- 정하지 않은 것(서버 스택, 하루 길이, 날 수)을 임의로 정해서 코드에 박지 않는다. `docs/plan.md`의 "아직 정할 것"을 보고 사용자에게 묻는다.
+- 정하지 않은 것(하루 길이, 날 수)을 임의로 정해서 코드에 박지 않는다. `docs/plan.md`의 "아직 정할 것"을 보고 사용자에게 묻는다.
 - 실행하지 않은 테스트나 보지 않은 화면을 "확인했다"고 말하지 않는다.
