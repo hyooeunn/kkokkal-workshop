@@ -24,15 +24,21 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 // 반지름 radius 인 엘프를 delta 만큼 움직인다.
 // x 축과 z 축을 따로 움직여서, 막히는 축만 멈추고 나머지 축으로는 벽을 따라 미끄러지게 한다.
+// 한 번에 멀리 움직이면 끝점만 보고 장애물을 뚫고 지나갈 수 있으므로, 반지름의 절반보다 짧은 걸음으로 나눠 움직인다.
 export function slideMove(from: Vec2, delta: Vec2, bounds: Rect, obstacles: readonly Rect[], radius: number): Vec2 {
   const blocked = (x: number, z: number) => obstacles.some((rect) => overlaps(x, z, radius, rect));
+  const maxStep = Math.max(radius / 2, 1e-3);
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(delta.x), Math.abs(delta.z)) / maxStep));
+  const stepX = delta.x / steps;
+  const stepZ = delta.z / steps;
 
-  let x = clamp(from.x + delta.x, bounds.minX + radius, bounds.maxX - radius);
-  if (blocked(x, from.z)) x = from.x;
-
-  let z = clamp(from.z + delta.z, bounds.minZ + radius, bounds.maxZ - radius);
-  if (blocked(x, z)) z = from.z;
-
+  let { x, z } = from;
+  for (let i = 0; i < steps; i++) {
+    const nextX = clamp(x + stepX, bounds.minX + radius, bounds.maxX - radius);
+    if (!blocked(nextX, z)) x = nextX;
+    const nextZ = clamp(z + stepZ, bounds.minZ + radius, bounds.maxZ - radius);
+    if (!blocked(x, nextZ)) z = nextZ;
+  }
   return { x, z };
 }
 

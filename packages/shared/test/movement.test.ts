@@ -27,6 +27,11 @@ describe("slideMove", () => {
     expect(next.z).toBeCloseTo(-1.1); // 앞으로는 막힌다
   });
 
+  it("한 번에 멀리 움직여도 작업대를 뚫고 지나가지 않는다", () => {
+    const next = slideMove({ x: 0, z: -1 }, { x: 0, z: -2 }, room, [desk], r);
+    expect(next.z).toBeGreaterThanOrEqual(desk.maxZ + r - 1e-9); // 작업대 앞에서 멈춘다
+  });
+
   it("어떤 입력이 와도 장애물 안으로 들어가지 않는다", () => {
     let pos = { x: -3, z: 0 };
     for (let i = 0; i < 200; i++) {
