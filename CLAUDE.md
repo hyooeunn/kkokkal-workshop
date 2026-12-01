@@ -13,14 +13,14 @@
 ## 구조 (계획)
 
 ```
-apps/client      @kkokkal/client  Vite + Three.js + TypeScript. 그리기, 입력, 픽셀 UI
+apps/client      @kkokkal/client  Vite + React + React Three Fiber + TypeScript. 그리기, 입력, 픽셀 UI
 apps/server      @kkokkal/server  멀티 서버. 방, 판정, 중계 (스택 미정: Colyseus 우선 검토)
 packages/shared  @kkokkal/shared  게임 규칙, 상태 타입, 메시지 형식
 docs/            기획 요약, 미니게임 설계서(docs/minigames/)
 ```
 
 의존 방향은 `apps/* → packages/shared` 한 방향뿐이다. 폴더별 세부 규칙은 `.claude/rules/`에 있고, 해당 폴더 파일을 다룰 때 자동으로 읽힌다.
-패키지 매니저는 pnpm 워크스페이스로 한다.
+패키지 매니저는 pnpm 워크스페이스로 한다. 앱 코드는 전부 TypeScript로 쓰고, 화면은 React로 만든다. Next.js 같은 프레임워크는 서버 렌더링·라우팅이 필요해질 때까지 쓰지 않는다.
 
 ## 명령어
 

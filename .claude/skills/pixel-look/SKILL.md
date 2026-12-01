@@ -38,9 +38,20 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 ## 조명과 화면
 
-- 머티리얼은 `MeshLambertMaterial` 위주. 반짝이는 PBR 재질은 픽셀 그림체와 안 맞는다.
-- 빛은 따뜻한 반구광 + 벽난로·전구 쪽 주황 점광원. 그림자는 쓰더라도 부드럽고 옅게.
-- 화면은 낮은 해상도 렌더 타깃에 그린 뒤 정수배로 늘려 도트 느낌을 낸다. 해상도는 실제로 보면서 정한다.
+- 머티리얼은 전부 `<meshToonMaterial gradientMap={gradient} />`. 명암표는 장면마다 `createToonGradient()`(`apps/client/src/render/toon.ts`)를 `useMemo`로 하나 만들어 같이 쓰고 정리할 때 `dispose()` 한다. 반짝이는 PBR 재질이나 부드러운 Lambert 재질은 쓰지 않는다.
+- 빛은 창문 쪽 방향광(세 단계 명암의 기준) + 약한 환경광 + 벽난로·전구 쪽 주황 점광원. 그림자는 쓰더라도 옅게.
+
+### 도트처럼 보이게 하는 파이프라인 (`apps/client/src/render/`)
+
+| 단계 | 하는 일 | 파일 | 조정 값 |
+| --- | --- | --- | --- |
+| 01 작게 그리고 크게 | 가로 약 320 도트로 그리고 정수 배율로만 키운다. 키울 때 색을 섞지 않는다(`image-rendering: pixelated`) | `pixel-layout.ts`, `App.tsx` | `TARGET_WIDTH` |
+| 02 빛을 세 단계로 | 명암을 어두움·중간·밝음 세 칸으로 끊는다 | `toon.ts` | `STEPS` |
+| 03 외곽선과 모서리 빛 | 깊이가 크게 바뀌는 곳은 ink 색으로 어둡게, 면이 꺾이는 곳은 밝게 | `pixel-shader.ts`, `PixelPipeline.tsx` | `EDGE` |
+
+- 새 물체는 이 파이프라인을 그대로 탄다. 물체마다 외곽선을 따로 그리지 않는다.
+- 카메라를 픽셀 격자에 맞추는 기법(04)은 고정 시점 카메라용이다. 1인칭에는 쓰지 않고, 엔딩처럼 카메라가 고정되는 연출에서만 검토한다.
+- 셰이더 값과 단계 수는 반드시 실제 화면을 보고 조정한다.
 - 창밖은 night 색 하늘에 snow 점이 천천히 내리는 정도로 둔다. 시선을 뺏지 않게.
 
 ## UI

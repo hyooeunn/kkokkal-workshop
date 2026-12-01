@@ -22,5 +22,5 @@ pnpm dev          # http://localhost:5173
 
 | 폴더 | 내용 |
 | --- | --- |
-| `apps/client` | Vite + Three.js 클라이언트 |
+| `apps/client` | Vite + React + React Three Fiber 클라이언트 |
 | `packages/shared` | 싱글·멀티가 같이 쓰는 게임 규칙 |

@@ -6,14 +6,15 @@ body {
   background: #2e3a5c;
 }
 
-#app,
-#app canvas {
+#app {
   width: 100%;
   height: 100%;
-  display: block;
+  display: grid;
+  place-items: center;
 }
 
-/* 낮은 해상도로 그린 화면을 늘릴 때 부드럽게 뭉개지 않고 도트 그대로 키운다. */
-#app canvas {
+/* 캔버스는 도트 수만큼만 그리고, 이 상자 크기(도트 수 × 정수 배율)로 키운다. */
+.stage canvas {
+  display: block;
   image-rendering: pixelated;
 }
