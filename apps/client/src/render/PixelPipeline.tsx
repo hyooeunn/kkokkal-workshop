@@ -63,15 +63,19 @@ export function PixelPipeline() {
       uniforms.resolution.value.copy(size);
     }
 
-    // 면 방향
-    scene.overrideMaterial = normalMaterial;
-    gl.setRenderTarget(normalTarget);
-    gl.render(scene, camera);
-    scene.overrideMaterial = null;
+    // 면 방향 → 색 + 깊이. 중간에 오류가 나도 재질 덮어쓰기와 렌더 타깃은 원래대로 돌려 놓는다.
+    try {
+      scene.overrideMaterial = normalMaterial;
+      gl.setRenderTarget(normalTarget);
+      gl.render(scene, camera);
+      scene.overrideMaterial = null;
 
-    // 색 + 깊이
-    gl.setRenderTarget(colorTarget);
-    gl.render(scene, camera);
+      gl.setRenderTarget(colorTarget);
+      gl.render(scene, camera);
+    } finally {
+      scene.overrideMaterial = null;
+      gl.setRenderTarget(null);
+    }
 
     // 합성해서 화면으로
     uniforms.tColor.value = colorTarget.texture;
@@ -81,7 +85,6 @@ export function PixelPipeline() {
       uniforms.cameraNear.value = camera.near;
       uniforms.cameraFar.value = camera.far;
     }
-    gl.setRenderTarget(null);
     gl.render(quadScene, quadCamera);
   }, 1);
 
