@@ -38,7 +38,7 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 
 ## 조명과 화면
 
-- 머티리얼은 전부 `<meshToonMaterial gradientMap={toonGradient} />` (`apps/client/src/render/toon.ts`). 반짝이는 PBR 재질이나 부드러운 Lambert 재질은 쓰지 않는다.
+- 머티리얼은 전부 `<meshToonMaterial gradientMap={gradient} />`. 명암표는 장면마다 `createToonGradient()`(`apps/client/src/render/toon.ts`)를 `useMemo`로 하나 만들어 같이 쓰고 정리할 때 `dispose()` 한다. 반짝이는 PBR 재질이나 부드러운 Lambert 재질은 쓰지 않는다.
 - 빛은 창문 쪽 방향광(세 단계 명암의 기준) + 약한 환경광 + 벽난로·전구 쪽 주황 점광원. 그림자는 쓰더라도 옅게.
 
 ### 도트처럼 보이게 하는 파이프라인 (`apps/client/src/render/`)

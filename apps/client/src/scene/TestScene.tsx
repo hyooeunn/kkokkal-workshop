@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { Mesh } from "three";
 import { palette } from "../palette";
 import { pixelTexture } from "../pixel-texture";
-import { toonGradient } from "../render/toon";
+import { createToonGradient } from "../render/toon";
 
 // 픽셀 파이프라인 확인용 장면. 실제 작업장 방은 1주차 작업에서 이 자리를 갈아 끼운다.
 export function TestScene() {
@@ -15,7 +15,8 @@ export function TestScene() {
       return y % 5 === 0 ? "bark" : "wood";
     });
     const gift = pixelTexture(16, (x, y) => (x === 7 || x === 8 || y === 7 || y === 8 ? "ribbon" : "berry"));
-    return { floor, crate, gift };
+    const gradient = createToonGradient(); // 세 단계 명암: 모든 재질이 같이 쓴다
+    return { floor, crate, gift, gradient };
   }, []);
 
   useEffect(
@@ -48,17 +49,17 @@ export function TestScene() {
 
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[20, 20]} />
-        <meshToonMaterial map={textures.floor} gradientMap={toonGradient} />
+        <meshToonMaterial map={textures.floor} gradientMap={textures.gradient} />
       </mesh>
 
       <mesh ref={crate} position={[0, 0.35, -1.5]}>
         <boxGeometry args={[0.7, 0.7, 0.7]} />
-        <meshToonMaterial map={textures.crate} gradientMap={toonGradient} />
+        <meshToonMaterial map={textures.crate} gradientMap={textures.gradient} />
       </mesh>
 
       <mesh position={[-0.9, 0.2, -1.2]} rotation-y={0.5}>
         <boxGeometry args={[0.4, 0.4, 0.4]} />
-        <meshToonMaterial map={textures.gift} gradientMap={toonGradient} />
+        <meshToonMaterial map={textures.gift} gradientMap={textures.gradient} />
       </mesh>
     </>
   );
