@@ -25,7 +25,8 @@ export function PixelPipeline() {
       new WebGLRenderTarget(1, 1, {
         minFilter: NearestFilter,
         magFilter: NearestFilter,
-        depthTexture: withDepthTexture ? new DepthTexture(1, 1) : undefined,
+        // 깊이 텍스처가 없을 때는 undefined 가 아니라 null 을 넘겨야 한다 (three 는 null 로만 "없음"을 판단한다)
+        depthTexture: withDepthTexture ? new DepthTexture(1, 1) : null,
       });
     const colorTarget = makeTarget(true);
     const normalTarget = makeTarget(false);
