@@ -33,23 +33,13 @@ jobs:
       # pnpm 버전은 package.json 의 packageManager 를 따른다.
       - uses: pnpm/action-setup@v6
 
-      - id: lockfile
-        run: |
-          if [ -f pnpm-lock.yaml ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
-
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: ${{ steps.lockfile.outputs.exists == 'true' && 'pnpm' || '' }}
+          cache: pnpm
 
-      # 잠금 파일이 있으면 그대로 설치한다. 아직 없으면 일반 설치하되 경고를 남긴다.
-      - run: |
-          if [ "${{ steps.lockfile.outputs.exists }}" = "true" ]; then
-            pnpm install --frozen-lockfile
-          else
-            echo "::warning::pnpm-lock.yaml 이 없어 버전 범위로 설치합니다. 로컬에서 pnpm install 후 잠금 파일을 커밋하세요."
-            pnpm install
-          fi
+      # 잠금 파일 그대로 설치한다. 잠금 파일이 없거나 package.json 과 어긋나면 실패한다.
+      - run: pnpm install --frozen-lockfile
 
       # 네 단계는 반드시 실행한다. 스크립트가 없으면 실패한다.
       - run: pnpm run typecheck

@@ -28,7 +28,7 @@ Node 22.12 이상. pnpm은 `package.json`의 `packageManager`에 적힌 버전�
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `pnpm install` | 의존성 설치. 잠금 파일(`pnpm-lock.yaml`)이 바뀌면 같이 커밋한다 |
+| `pnpm install` | 의존성 설치. 잠금 파일(`pnpm-lock.yaml`)이 바뀌면 같이 커밋한다 (CI는 잠금 파일 그대로만 설치하므로 빠뜨리면 실패한다) |
 | `pnpm dev` | 클라이언트 개발 서버 (Vite) |
 | `pnpm typecheck` | 모든 패키지 타입 검사 (`tsc --noEmit`) |
 | `pnpm lint` | Biome 린트 (`apps/`, `packages/`) |
