@@ -13,8 +13,60 @@ body {
   place-items: center;
 }
 
+.stage {
+  position: relative;
+}
+
 /* 캔버스는 도트 수만큼만 그리고, 이 상자 크기(도트 수 × 정수 배율)로 키운다. */
 .stage canvas {
   display: block;
   image-rendering: pixelated;
+}
+
+/* 화면 UI: 클릭은 캔버스로 통과시킨다 */
+.hud {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: system-ui, sans-serif; /* 도트 폰트(Galmuri)는 UI 작업 때 붙인다 */
+  color: #4a3a3f;
+}
+
+/* 픽셀 패널: 크림 바탕 + 잉크색 각진 테두리. 둥근 모서리·그림자 없음 */
+.hud-panel {
+  background: #f6ebd9;
+  border: 3px solid #4a3a3f;
+  padding: 12px 20px;
+  text-align: center;
+}
+
+.hud-panel p {
+  margin: 4px 0;
+}
+
+.hud-title {
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.hud-keys {
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.hud-crosshair {
+  width: 6px;
+  height: 6px;
+  background: #f4f7fb;
+  outline: 2px solid #4a3a3f;
+}
+
+.hud-hint {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 700;
 }
