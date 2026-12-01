@@ -49,7 +49,8 @@ export function Snow({ center, width, height, z, count = 28 }: Props) {
   });
 
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]}>
+    // 눈송이가 계속 움직여서 처음 계산한 경계 구가 맞지 않는다. 작은 메시라 화면 밖 생략(frustum culling)을 끈다.
+    <instancedMesh ref={mesh} args={[undefined, undefined, count]} frustumCulled={false}>
       <planeGeometry args={[0.05, 0.05]} />
       <meshBasicMaterial color={palette.snow} />
     </instancedMesh>
