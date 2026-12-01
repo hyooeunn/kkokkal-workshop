@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { PointLight, Texture } from "three";
 import { palette } from "../palette";
 import { createToonGradient } from "../render/toon";
+import { type BoxInstance, InstancedBoxes } from "./InstancedBoxes";
 import { FIREPLACE, ROOM, STATIONS, WINDOW } from "./layout";
 import { Snow } from "./Snow";
 import { createWorkshopTextures } from "./textures";
@@ -24,6 +25,20 @@ function Box({ position, size, map, color, gradient }: BoxProps) {
     </mesh>
   );
 }
+
+const { letters, wrapping, sleigh } = STATIONS;
+
+// 편지 책상 위 편지 더미
+const LETTER_PILE: BoxInstance[] = [-0.5, 0, 0.45].map((offset, i) => ({
+  position: [letters.center.x + 0.05 * i, letters.height + 0.02 + 0.03 * i, letters.center.z + offset],
+  size: [0.32, 0.03, 0.22],
+}));
+
+// 포장대 위 선물 상자
+const GIFTS_ON_TABLE: BoxInstance[] = [
+  { position: [wrapping.center.x - 0.6, wrapping.height + 0.15, wrapping.center.z], size: [0.3, 0.3, 0.3] },
+  { position: [wrapping.center.x + 0.1, wrapping.height + 0.1, wrapping.center.z + 0.1], size: [0.4, 0.2, 0.25] },
+];
 
 // 산타 작업장 방 하나: 벽 · 바닥 · 천장, 창문과 눈, 벽난로, 작업대 세 곳.
 export function Workshop() {
@@ -50,8 +65,6 @@ export function Workshop() {
     const t = elapsed.current;
     if (fire.current) fire.current.intensity = 6 + Math.sin(t * 7) * 0.6 + Math.sin(t * 13) * 0.4;
   });
-
-  const { letters, wrapping, sleigh } = STATIONS;
 
   return (
     <>
@@ -151,15 +164,7 @@ export function Workshop() {
         position={[letters.center.x, letters.height / 2, letters.center.z]}
         size={[letters.size.x, letters.height, letters.size.z]}
       />
-      {[-0.5, 0, 0.45].map((offset, i) => (
-        <Box
-          key={offset}
-          gradient={gradient}
-          map={assets.letter}
-          position={[letters.center.x + 0.05 * i, letters.height + 0.02 + 0.03 * i, letters.center.z + offset]}
-          size={[0.32, 0.03, 0.22]}
-        />
-      ))}
+      <InstancedBoxes items={LETTER_PILE} map={assets.letter} gradient={gradient} />
 
       {/* 포장대 + 선물 상자 + 포장지 두루마리 */}
       <Box
@@ -168,18 +173,7 @@ export function Workshop() {
         position={[wrapping.center.x, wrapping.height / 2, wrapping.center.z]}
         size={[wrapping.size.x, wrapping.height, wrapping.size.z]}
       />
-      <Box
-        gradient={gradient}
-        map={assets.gift}
-        position={[wrapping.center.x - 0.6, wrapping.height + 0.15, wrapping.center.z]}
-        size={[0.3, 0.3, 0.3]}
-      />
-      <Box
-        gradient={gradient}
-        map={assets.gift}
-        position={[wrapping.center.x + 0.1, wrapping.height + 0.1, wrapping.center.z + 0.1]}
-        size={[0.4, 0.2, 0.25]}
-      />
+      <InstancedBoxes items={GIFTS_ON_TABLE} map={assets.gift} gradient={gradient} />
       <mesh position={[wrapping.center.x + 0.75, wrapping.height + 0.07, wrapping.center.z]} rotation-x={Math.PI / 2}>
         <cylinderGeometry args={[0.07, 0.07, 0.6, 8]} />
         <meshToonMaterial color={palette.pine} gradientMap={gradient} />
